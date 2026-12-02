@@ -1,6 +1,7 @@
 import { init, dispose } from '../index.js';
 import { runCampaignBrowserTests } from './campaign-browser.js';
 import { runWorldBrowserTests } from './world-browser.js';
+import { runHistoryBrowserTests } from './history-browser.js';
 
 const manifest = await (await fetch('../manifest.json')).json();
 const html = await (await fetch('../settings.html')).text();
@@ -16,7 +17,13 @@ const makeContext = (settings = {}) => new Proxy({
     getExtensionManifest: () => structuredClone(manifest),
     characters: [], characterId: undefined, groupId: null, chatId: undefined, chatMetadata: {},
     eventSource: { on() {}, removeListener() {} },
-    eventTypes: { CHAT_CHANGED: 'chat_id_changed' },
+    eventTypes: {
+        CHAT_CHANGED: 'chat_id_changed',
+        MESSAGE_EDITED: 'message_edited', MESSAGE_UPDATED: 'message_updated',
+        MESSAGE_DELETED: 'message_deleted', MESSAGE_SWIPED: 'message_swiped',
+        MESSAGE_SWIPE_DELETED: 'message_swipe_deleted',
+        MESSAGE_SENT: 'message_sent', MESSAGE_RECEIVED: 'message_received',
+    },
 }, {
     get(target, key) {
         if (!(key in target)) throw new Error(`Unexpected host API access: ${String(key)}`);
@@ -125,6 +132,7 @@ try {
     });
     await runCampaignBrowserTests({ run, check, manifest, html });
     await runWorldBrowserTests({ run, check });
+    await runHistoryBrowserTests({ run, check });
     document.querySelector('#test-status').textContent = `${passed}/${passed} tests passed. Synthetic DOM/API checks only; live SillyTavern persistence remains a manual check.`;
 } catch (error) {
     document.querySelector('#test-status').textContent = `FAILED after ${passed} tests: ${error.message}`;

@@ -25,7 +25,7 @@ function host(settings = {}) {
 test('root manifest declares existing assets and exported lifecycle hooks', async () => {
     const manifest = JSON.parse(await readFile(new URL('manifest.json', root)));
     const pkg = JSON.parse(await readFile(new URL('package.json', root)));
-    assert.equal(manifest.version, '0.0.1-alpha.3');
+    assert.equal(manifest.version, '0.0.1-alpha.4');
     assert.equal(pkg.version, manifest.version);
     assert.equal(manifest.minimum_client_version, '1.19.1');
     assert.equal(manifest.auto_update, false);

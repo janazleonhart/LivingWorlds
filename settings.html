@@ -118,6 +118,28 @@
                     <p id="living-worlds-world-message" role="status" aria-live="polite"></p>
                 </div>
             </div>
+            <div class="inline-drawer">
+                <div class="inline-drawer-toggle inline-drawer-header">
+                    <b>History</b>
+                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                </div>
+                <div class="inline-drawer-content">
+                    <small class="living-worlds-note">Recorded history follows this chat’s messages and selected swipes. A branch or checkpoint inherits the revisions recorded up to its branch point; state from later in the original chat is flagged until you reconcile or save. State from before the recorded baseline cannot be restored.</small>
+                    <p id="living-worlds-history-status" role="status"></p>
+                    <small id="living-worlds-history-detail"></small>
+                    <p id="living-worlds-history-warning" role="alert"></p>
+                    <div id="living-worlds-history-inspect" hidden>
+                        <small id="living-worlds-history-inspect-detail"></small>
+                    </div>
+                    <div class="living-worlds-actions">
+                        <button id="living-worlds-history-establish" type="button" class="menu_button" hidden>Establish Historical Baseline</button>
+                        <button id="living-worlds-history-reconcile" type="button" class="menu_button" hidden>Reconcile History</button>
+                        <button id="living-worlds-history-manual" type="button" class="menu_button" hidden>Confirm Manual Reconciliation</button>
+                        <button id="living-worlds-history-inspect-toggle" type="button" class="menu_button" hidden>Inspect Current Snapshot</button>
+                    </div>
+                    <p id="living-worlds-history-message" role="status" aria-live="polite"></p>
+                </div>
+            </div>
         </div>
     </div>
 </div>

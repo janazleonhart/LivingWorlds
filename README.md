@@ -2,11 +2,11 @@
 
 Living Worlds is a scenario-independent persistent-world roleplaying extension for SillyTavern. Its long-term purpose is reliable campaign continuity, fictional time progression, independent world events and controlled NPC knowledge while preserving the player's exclusive control over their character.
 
-## Current milestone: v0.0.1-alpha.3
+## Current milestone: v0.0.1-alpha.4
 
-This release keeps the alpha.1 settings foundation and alpha.2 campaign configuration, and adds a manually controlled campaign clock plus typed world variables. With the account preference enabled, a configured campaign and an individual character chat open, the World State section of the drawer lets you initialise, advance, set, save and discard a fictional clock and create, edit and delete persistent typed variables. World state is stored in the same chat metadata `livingWorlds` namespace as the campaign, under a separate `world` key validated against its own schema version 1.
+This release keeps the alpha.1 settings foundation, alpha.2 campaign configuration and alpha.3 clock and world variables, and adds historical world-state snapshots anchored to SillyTavern message history. Every accepted world-state save while tracking is active records a full snapshot at the current message and selected swipe; the History section of the drawer shows whether the current state is consistent with the surviving conversation history and offers reconciliation when it is not.
 
-There is still no AI generation, prompt injection, message modification, lorebook modification, NPC simulation, automatic time progression, snapshot system or knowledge filter in this release. No API key is requested or stored by Living Worlds.
+There is still no AI generation, prompt injection, message modification, lorebook modification, NPC simulation, automatic time progression or knowledge filter in this release. No API key is requested or stored by Living Worlds.
 
 ## Development target
 
@@ -56,8 +56,55 @@ The manifest requires SillyTavern 1.19.1 or newer. This is a compatibility floor
 
 ### Branching limitations
 
-- Branches and checkpoints copy the source chat's `livingWorlds` namespace, so a branch can inherit world state from a later point in the original timeline. This is not historically accurate state, and historical clock or variable restoration is not supported in this release.
-- The world-state interface always displays this limitation and, because SillyTavern 1.19.1 stamps a verified `main_chat` marker into branch metadata, names the source chat specifically inside branches. Correct inherited values manually and save.
+- Branches and checkpoints copy the source chat's messages (including recorded snapshots) and `livingWorlds` metadata. A branch therefore shows the state recorded at its branch point; world state from later in the original chat is flagged as inconsistent until you reconcile or save deliberately.
+- Branching before the recorded baseline produces a specific unresolved-history state naming the missing baseline position; nothing is invented for the missing span.
+- Edits inside a branch never modify the original chat, and original progression never leaks into the branch.
+
+## Historical snapshots
+
+### Snapshot schema
+
+Each revision is a compact full snapshot stored in the message's `extra.livingWorlds` key and mirrored into the active swipe's `swipe_info[swipe].extra.livingWorlds` record (the structures SillyTavern 1.19.1 transports through its own swipe synchronization):
+
+```json
+{
+  "schemaVersion": 1,
+  "revisionId": "<UUID v4>",
+  "previousRevisionId": "<UUID v4 | null>",
+  "campaignId": "<campaign UUID v4>",
+  "messageId": 0,
+  "swipeId": null,
+  "historyFingerprint": "<16 hex characters>",
+  "world": { "<validated alpha.3 world-state record>" },
+  "recordedAt": "<UTC ISO>"
+}
+```
+
+The history pointer in chat metadata (`livingWorlds.history`) records only the tracking start: schema version, campaign identity, the baseline revision with its message and swipe position, and an update timestamp. Metadata caches are never trusted over validated message records.
+
+### History identity and fingerprints
+
+- A revision belongs to a position only while the entire preceding SELECTED conversation matches: campaign identity, message index, and a chained 53-bit fingerprint over every message up to that point (narrative role and the selected narrative text).
+- Unselected alternatives are abandoned drafts, not history. Generating, deleting or reordering alternatives never invalidates revisions recorded for the alternatives that remain, and numerical swipe indices are never treated as permanent historical identity.
+- Which alternative a revision belongs to is decided structurally: the active record must also be the record held by the currently selected swipe slot (verified SillyTavern `swipe_info` behaviour). Identical-text alternatives therefore still never cross-inherit each other's revisions, and a newly generated alternative starts with no record at all.
+- The fingerprint is deliberately not collision-proof: it is a non-cryptographic change-detection hash, and a match is only one factor alongside campaign identity, message index, slot agreement and full snapshot validation. A collision could at worst produce a false "consistent" verdict for an edited history; it can never alter stored data.
+- Message extras are excluded from fingerprints — they hold volatile rendering metadata, other extensions' state and Living Worlds' own records.
+- Any edit of the selected response or of earlier conversation history changes the fingerprint chain and invalidates dependent revisions for the alternatives it affects. Unreliable history is reported, never silently reused.
+- Snapshot schema version 2. Snapshots recorded by earlier alpha.4 development builds (schema version 1) are preserved untouched, reported as unsupported, and never silently reinterpreted; affected chats report unresolved history until an explicit confirmed manual reconciliation re-anchors tracking.
+
+### Baseline and legacy campaigns
+
+- Alpha.3 campaigns keep working unchanged: without a history pointer, world saves behave exactly as before and no snapshots are written.
+- **Establish Historical Baseline** records the current world state as the first revision at the current message after a confirmation popup. It requires valid world state and at least one eligible message; nothing is fabricated for earlier messages.
+- When no valid revision applies (history before the baseline, all revisions invalidated, or a branch cut off the baseline), the section reports unresolved history and **Confirm Manual Reconciliation** — an explicit, confirmed action — records the current state as the new baseline. Ordinary world-state saves are refused in that situation (except in chats with no eligible messages).
+
+### Saves, restoration and reconciliation
+
+- While tracking is active, **Save World State** records a full revision at the current message and swipe in the same host save as the world-state write. Repeated saves at the same position replace that revision (no competing authoritative records), and unchanged saves create no revision.
+- If the current state differs from the applicable recorded revision (history changed underneath), saving requires a confirmation popup that states the new revision supersedes the recorded state.
+- **Reconcile History** restores the applicable revision's clock and variables without stamping a duplicate revision. Restoration applies to world state only; campaign configuration remains independently editable.
+- Event handling (edits, deletions, swipes, regeneration, message flow) only re-evaluates status — it never writes. Reconciliation, baselines and saves are always explicit user actions through the guarded, serialized persistence path.
+- Deleting a campaign clears its history pointer; surviving message snapshots of the deleted campaign validate the campaign identity and can never restore it into a replacement campaign.
 
 ## Local installation and verification
 
@@ -68,9 +115,9 @@ The independent development repository is located at:
 Its `manifest.json` is directly in that directory. Do not introduce another nested LivingWorlds folder or move/recreate either repository. The parent SillyTavern repository ignores this extension checkout.
 
 1. Start the development SillyTavern installation through the owner's normal launcher, if it is not already running. No configuration changes are needed.
-2. Reload SillyTavern, then open **Extensions → Manage extensions**. Confirm **Living Worlds**, version `0.0.1-alpha.3`, appears. If manager-disabled, enable it there and reload when requested.
+2. Reload SillyTavern, then open **Extensions → Manage extensions**. Confirm **Living Worlds**, version `0.0.1-alpha.4`, appears. If manager-disabled, enable it there and reload when requested.
 3. Open the **Living Worlds** drawer in Extensions. Confirm the version, API status and initially unchecked **Enable Living Worlds** preference.
-4. Check the preference. Confirm the status reads **Enabled — manual campaign and world-state configuration only**. Wait at least two seconds for the host's debounced settings save, then reload. Confirm the checkbox remains checked.
+4. Check the preference. Confirm the status reads **Enabled — manual campaign, world-state and history configuration only**. Wait at least two seconds for the host's debounced settings save, then reload. Confirm the checkbox remains checked.
 5. Uncheck it, wait for saving, then reload again. Confirm it remains unchecked, then re-check it and wait for saving again before the campaign steps.
 6. Open an individual character chat. Confirm the campaign section reads **This chat has no campaign**, with **Create Campaign** available and no fields shown.
 7. Choose **Create Campaign**, confirm the form appears marked as unsaved, choose **Save Campaign** with an empty name and confirm the required-name message appears with no write performed. Then enter a name (and optionally other fields), save, and confirm the status reads **Campaign configured — disabled**.
@@ -91,8 +138,15 @@ Its `manifest.json` is directly in that directory. Do not introduce another nest
 22. Confirm campaign configuration edits do not disturb world state and vice versa, including after reloads.
 23. Disable the campaign (untick **Enable this campaign** and save): confirm saved world state remains visible but its controls are disabled. Re-enable the campaign.
 24. Choose **Delete Campaign** and confirm: after the confirmation, both campaign and world state are gone after a reload, while other chats keep their data.
-25. Disable Living Worlds through **Manage extensions**. Confirm its settings panel is removed. Re-enable and reload; confirm there is only one panel and that the saved preference is retained.
-26. Use a synthetic/empty test account for these checks. No AI generation is needed. The extension should not initiate any AI requests or change roleplaying assets beyond its `livingWorlds` chat metadata and the account preference.
+25. In a chat with a configured, enabled campaign and world state, open the History section and confirm it reads that tracking is not established, with **Establish Historical Baseline** available. Reload without establishing and confirm no history was written by opening the chat.
+26. Choose **Establish Historical Baseline**, confirm the confirmation popup and that the status reads **History is consistent** with the baseline at the current message. Use **Inspect Current Snapshot** to see the revision, position and clock. Reload and confirm the status is unchanged.
+27. Advance the clock and save; confirm the authoritative revision moves to the same message with a new revision identity. Reload and confirm both persist.
+28. Edit an earlier message with SillyTavern's message editor and confirm the History section reports the inconsistency; use **Reconcile History** and confirm the clock and variables return to the recorded values. Reload to verify persistence.
+29. Delete the last message and confirm the section falls back to the surviving revision; reconcile if it reports a difference. Delete an earlier message instead and confirm unresolved history is reported rather than repaired; use **Confirm Manual Reconciliation** to re-anchor.
+30. Regenerate or swipe the last message and confirm recorded revisions follow the selected alternative: switch between alternatives and reconcile to see each one's recorded state; confirm that regeneration itself writes nothing.
+31. Create a branch or checkpoint from an earlier message and confirm the branch reports the mismatch with the original chat's later state until reconciled, that reconciliation restores the branch-point state, and that branch edits never change the original chat. Branch from before the baseline and confirm the specific unresolved-history message.
+32. Disable Living Worlds through **Manage extensions**. Confirm its settings panel is removed. Re-enable and reload; confirm there is only one panel and that the saved preference is retained.
+33. Use a synthetic/empty test account for these checks. No AI generation is needed. The extension should not initiate any AI requests or change roleplaying assets beyond its `livingWorlds` chat metadata, message extras and the account preference.
 
 The manager's enabled state controls whether SillyTavern loads the extension. The panel's checkbox is a separate Living Worlds preference. Keeping the panel visible when that preference is off allows the user to turn it on again.
 
@@ -114,7 +168,7 @@ From this repository:
 node --test tests/*.test.js
 ```
 
-`npm test` is an equivalent convenience command; no `npm install` is required. The tests use Node's built-in runner, original code and synthetic settings only. `tests/world.test.js` covers the clock arithmetic, variable typing and bounds, world-state validation, persistence and isolation; `tests/campaign.test.js` covers campaign schema, metadata reading and stale-async persistence guards; `tests/foundation.test.js` covers the alpha.1 preference foundation.
+`npm test` is an equivalent convenience command; no `npm install` is required. The tests use Node's built-in runner, original code and synthetic settings only. `tests/history.test.js` covers snapshot validation, fingerprinting, baseline semantics, reconciliation, swipe and branch behaviour; `tests/world.test.js` covers the clock arithmetic, variable typing and bounds, world-state validation, persistence and isolation; `tests/campaign.test.js` covers campaign schema, metadata reading and stale-async persistence guards; `tests/foundation.test.js` covers the alpha.1 preference foundation.
 
 For real DOM lifecycle checks without opening a SillyTavern account:
 
@@ -122,9 +176,9 @@ For real DOM lifecycle checks without opening a SillyTavern account:
 node tests/serve.mjs
 ```
 
-Open the printed loopback URL. The page automatically runs 36 tests (9 foundation, 14 campaign, 13 world state) and displays their results. Stop the server with Ctrl+C. This server uses an ephemeral port and an explicit file allowlist; it cannot serve `.git`, arbitrary repository files or SillyTavern runtime data. The harness uses a synthetic API adapter and a synthetic `/script.js` saver, so it does not verify the real server's account persistence or full SillyTavern styling/drawer handlers.
+Open the printed loopback URL. The page automatically runs 47 tests (9 foundation, 14 campaign, 13 world state, 11 history) and displays their results. Stop the server with Ctrl+C. This server uses an ephemeral port and an explicit file allowlist; it cannot serve `.git`, arbitrary repository files or SillyTavern runtime data. The harness uses a synthetic API adapter and a synthetic `/script.js` saver with message fixtures that mirror verified SillyTavern behaviour, so it does not verify the real server's account persistence or full SillyTavern styling/drawer handlers.
 
-Verified during alpha.3 development: 50 Node tests and 36 synthetic browser tests pass with no console errors. The live-account manual checklist above has not been executed. See `CHANGELOG.md` for the milestone record.
+Verified during alpha.4 development: 77 Node tests and 47 synthetic browser tests pass with no console errors. The live-account manual checklist above has not been executed. See `CHANGELOG.md` for the milestone record.
 
 ## Repository and privacy
 

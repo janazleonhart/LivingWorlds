@@ -229,14 +229,14 @@ export async function runWorldBrowserTests({ run, check }) {
         await until(() => !campaign('refresh').disabled);
     });
 
-    await run('the rollback warning is always visible and branches are named specifically', async () => {
-        check(world('warning').textContent.includes('Historical clock and variable restoration is not supported'), 'General warning missing');
+    await run('the rollback warning describes implemented behaviour and branches are named specifically', async () => {
+        check(world('warning').textContent.includes('State from before the recorded baseline cannot be restored'), 'General warning missing');
         host.chats.get('C').main_chat = 'A';
         host.switchChat('C');
         check(world('warning').textContent.includes('branch or checkpoint of “A”'), 'Branch-specific warning missing');
         delete host.chats.get('C').main_chat;
         host.switchChat('C');
-        check(!world('warning').textContent.includes('branch or checkpoint'), 'Branch warning leaked to a main chat');
+        check(!world('warning').textContent.includes('branch or checkpoint of'), 'Branch warning leaked to a main chat');
     });
 
     await run('campaign deletion removes associated world state after confirmation', async () => {

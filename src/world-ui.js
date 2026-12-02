@@ -3,12 +3,12 @@ import {
     MAX_VARIABLES, parseIntegerText, parsePositiveMinutes, setClockToTime, VARIABLE_LIMITS, VARIABLE_TYPES,
 } from './world.js';
 import {
-    currentChat, isCurrentChat, persistWorldState, discardWorldState,
-    confirmClockRewind, confirmVariableDeletion, confirmWorldDiscard, getContext,
+    currentChat, isCurrentChat, persistWorldState, discardWorldState, historyStatus,
+    confirmClockRewind, confirmVariableDeletion, confirmWorldDiscard, confirmOutdatedSave, getContext,
 } from './integration.js';
 
 const CLOCK_STEPS = Object.freeze({ 'clock-1h': 60, 'clock-6h': 360, 'clock-1d': 1440 });
-const ROLLBACK_WARNING = 'Branches copy the world state of their source chat at branch time. Historical clock and variable restoration is not supported in this release; correct inherited values manually and save.';
+const ROLLBACK_WARNING = 'Recorded history follows this chat’s messages and selected swipes. A branch or checkpoint inherits the revisions recorded up to its branch point; world state from later in the original chat is flagged as inconsistent until you reconcile or save. State from before the recorded baseline cannot be restored.';
 const UNSAVED = 'Unsaved world-state changes. Choose Save World State. Switching chats or refreshing discards them.';
 
 /** Drawer-local world-state section. One draft covers the clock and all variables. */
@@ -231,6 +231,16 @@ export function mountWorldPanel(panel, hooks = {}) {
                     return;
                 }
                 if (!draft) { message('There are no world-state changes to save.'); return; }
+                const history = historyStatus();
+                if (history.kind === 'outdated') {
+                    // An ordinary save must never silently supersede the recorded revision.
+                    const confirmed = await confirmOutdatedSave();
+                    if (!active()) return;
+                    if (!confirmed) { message('Save cancelled. Reconcile history to restore the recorded revision, or save again to confirm the new revision.'); return; }
+                } else if (history.kind === 'unresolved' && history.lastMessage >= 0) {
+                    message('Historical tracking is unresolved for this conversation position. Confirm manual reconciliation in the History section before saving world state. No changes were saved.');
+                    return;
+                }
                 let record;
                 try {
                     record = buildWorldState(view.world.kind === 'configured' ? view.world.world : null, view.campaign.campaignId, draft);

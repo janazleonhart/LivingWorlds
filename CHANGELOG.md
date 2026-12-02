@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.0.1-alpha.4 — 2026-12-02
+
+### Added
+
+- Historical world-state snapshots: compact full records stored in the `livingWorlds` key of a message's extras and mirrored into the active swipe's per-swipe extras record (the structures SillyTavern 1.19.1 transports through `syncMesToSwipe`/`syncSwipeToMes`), so revisions follow swipe selection and regeneration automatically.
+- A history identity fingerprint: a non-cryptographic 53-bit chained hash over each message's narrative role and SELECTED narrative text for the whole preceding conversation. Unselected alternatives are treated as abandoned drafts, not history: generating, deleting or reordering alternatives never invalidates revisions recorded for the alternatives that remain, and numerical swipe indices are never treated as permanent identity — which alternative a revision belongs to is decided structurally by the swipe slot that holds it, so identical-text alternatives still never cross-inherit revisions. Message extras (volatile rendering metadata and Living Worlds' own records) are excluded from fingerprints. The fingerprint is not collision-proof; a match is only ever one factor alongside campaign identity, message index, slot agreement and full snapshot validation.
+- Snapshot schema version 2. Snapshots recorded by earlier alpha.4 development builds (schema version 1, whose fingerprints included the full swipe collection) are preserved untouched, reported as unsupported, and never silently reinterpreted; affected chats report unresolved history until an explicit confirmed manual reconciliation re-anchors tracking.
+- Explicit baseline establishment for legacy alpha.3 campaigns and new campaigns: the current world state becomes the first recorded revision at the current message. Opening a chat never creates history; nothing is fabricated for earlier messages.
+- Automatic reconciliation on verified host events (`MESSAGE_EDITED`, `MESSAGE_UPDATED`, `MESSAGE_DELETED`, `MESSAGE_SWIPED`, `MESSAGE_SWIPE_DELETED`, `MESSAGE_SENT`, `MESSAGE_RECEIVED`) plus the existing chat events: the History section re-evaluates which revision applies and reports consistency, stale state or unresolved history. Event handling never writes.
+- Manual controls: Establish Historical Baseline, Reconcile History (restores the applicable revision without stamping a duplicate), Inspect Current Snapshot, and confirmed manual reconciliation that re-anchors tracking at the current position when reliable history is unavailable.
+- Tracked world-state saves now record a revision at the current message and swipe position in the same host save; unchanged saves create no duplicate revision; saves are refused while history is unresolved for the current position (except in chats with no eligible messages).
+- Campaign deletion clears the history pointer with the campaign; message snapshots of the deleted campaign become permanently inert because revisions validate the campaign identity.
+
+### Changed
+
+- The alpha.3 rollback limitation warning was replaced with an accurate description: branches inherit the revisions recorded up to their branch point, later original-chat state is flagged until reconciled or saved, and pre-baseline state cannot be restored.
+- Branching before the recorded baseline produces a specific unresolved-history state naming the missing baseline position.
+- The synthetic test host gained message threads and event-firing helpers mirroring verified SillyTavern message, swipe and deletion behaviour.
+
+### Verification
+
+- 77 Node tests and 47 synthetic browser lifecycle tests pass with no console errors; all alpha.1–alpha.3 tests continue to pass.
+- Host behaviour verified against SillyTavern 1.19.1 source: `swipe_info[i].extra` per-swipe extras with `syncSwipeToMes` transport on swipe switch, `structuredClone(mes.extra)` preserved into `swipe_info[0]` on first swipe creation, message edit/delete/swipe event emission order, display-only `MORE_MESSAGES_LOADED`, and branch metadata cloning of message extras.
+- Live-account behaviour (real saves, real popups, real swipe and branch flows) remains a manual check.
+
+### Scope and limitations
+
+- Historical restoration covers world state only; campaign configuration stays independently editable.
+- Regenerating or swiping a message that holds recorded revisions invalidates them (history identity includes swipe structure); earlier revisions apply where they survive, otherwise manual reconciliation is required.
+- A failed save leaves the in-memory revision applied while disk may differ; the panels report this after every save and reloading verifies the stored state.
+- Snapshots scale with conversation length: evaluation hashes the history chain once per event, which is sized for playtesting-scale conversations rather than very long archives.
+- No AI generation, automatic progression, prompt injection, snapshots of campaign configuration, delta/event-sourcing history, or CharacterStats integration.
+- Proposed AGPL-3.0 licence remains pending owner approval; no licence file is supplied.
+- No automatic commit or push.
+
 ## 0.0.1-alpha.3 — 2026-12-02
 
 ### Added
@@ -11,7 +46,7 @@
 - Verified branch detection: SillyTavern 1.19.1 branch and checkpoint creation stamps `main_chat` into chat metadata, so branches show a specific inherited-state warning while every world-state view shows the general historical-rollback limitation warning.
 - An explicit, confirmed Discard Stored World State action for stored world state that is malformed or attributed to a different campaign identity; such data is otherwise preserved, read-only and never repaired.
 - Campaign deletion now also removes world state attributed to the deleted campaign after the existing confirmation; foreign or malformed world state survives and replacement campaigns start without inherited state.
-- Twenty-eight additional Node tests and thirteen additional synthetic browser tests covering the clock, variables, world-state persistence, isolation and interface behaviour.
+- Twenty-eight additional Node tests and thirteen additional synthetic browser tests covering the clock, variables, world-state persistence, isolation and interface behaviour, plus four historical-identity regression tests added by the pre-release review (alternative generation, unrelated alternative deletion, identical-text alternatives, selective invalidation).
 
 ### Changed
 

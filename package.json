@@ -1,9 +1,9 @@
 {
     "name": "living-worlds",
-    "version": "0.0.1-alpha.3",
+    "version": "0.0.1-alpha.4",
     "private": true,
     "type": "module",
-    "description": "Manual per-chat campaign configuration, clock and world variables for the Living Worlds SillyTavern extension",
+    "description": "Manual per-chat campaign configuration, world state and historical snapshots for the Living Worlds SillyTavern extension",
     "scripts": {
         "test": "node --test tests/*.test.js",
         "test:browser": "node tests/serve.mjs"

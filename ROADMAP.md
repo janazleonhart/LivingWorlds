@@ -27,15 +27,22 @@ This milestone still does not alter prompts, messages, lorebooks or generation.
 - Campaign deletion removes associated world state; foreign or malformed world state stays read-only with an explicit confirmed discard action.
 - Verified branch detection through SillyTavern's `main_chat` metadata marker, with specific and general warnings that historical clock and variable restoration is unsupported.
 
+## Approved historical snapshots: v0.0.1-alpha.4
+
+- Full compact world-state snapshots stored in message extras and mirrored into the active swipe's per-swipe extras, reusing SillyTavern's verified swipe synchronization structures.
+- Chained 53-bit history fingerprints over narrative content and swipe identity; extras excluded; identical swipe texts distinguished.
+- Explicit baseline establishment for legacy campaigns; nothing fabricated before the baseline; confirmed manual reconciliation when reliable history is unavailable.
+- Event-driven status re-evaluation for edits, deletions, swipes, regeneration and message flow — detection without writes; restoration and re-anchoring remain explicit, confirmed user actions.
+- Tracked saves record revisions at the current message and swipe in the same host save; unresolved history blocks ordinary saves; campaign deletion makes old revisions permanently inert.
+
 This milestone still does not alter prompts, messages, lorebooks or generation, and adds no automatic progression. Live-account verification remains outstanding.
 
 ## Proposed next milestone — requires separate approval
 
-After the owner completes the live SillyTavern verification of alpha.3, extend the world-state model toward state that changes during play: message-linked and swipe-linked snapshots with revision rules, so inherited branch state can be distinguished from the state at the branched message. Define validation and invalidation before adding AI-driven changes. Include focused persistence and invalidation tests. This is a proposal, not authorization to implement it.
+After the owner completes the live SillyTavern verification of alpha.4, extend the campaign model toward AI-assisted proposals (validated state suggestions through existing connections) or bounded prompt summaries. Define validation, injection limits and user-approval rules before any prompt-affecting change. Include focused tests. This is a proposal, not authorization to implement it.
 
 ## Later review candidates
 
-- Message-linked and swipe-linked state snapshots with reliable rollback and invalidation.
 - Bounded campaign prompt summaries.
 - Validated AI proposals through existing SillyTavern connections.
 - Fictional time and limited off-screen NPC events.
@@ -56,4 +63,4 @@ No dates or implementation commitments are assigned. Avoid a standalone engine, 
 
 - Project-owner approval of the proposed AGPL-3.0 public release licence.
 - Scope and acceptance criteria for the next implementation milestone.
-- Live SillyTavern verification of alpha.1 settings persistence, alpha.2 campaign configuration and alpha.3 clock and world state on the owner's test account.
+- Live SillyTavern verification of alpha.1 settings persistence, alpha.2 campaign configuration, alpha.3 clock and world state, and alpha.4 historical snapshots on the owner's test account.

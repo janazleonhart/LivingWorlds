@@ -1,5 +1,6 @@
 import { init, dispose } from '../index.js';
 import { runCampaignBrowserTests } from './campaign-browser.js';
+import { runWorldBrowserTests } from './world-browser.js';
 
 const manifest = await (await fetch('../manifest.json')).json();
 const html = await (await fetch('../settings.html')).text();
@@ -123,6 +124,7 @@ try {
         toggle(false);
     });
     await runCampaignBrowserTests({ run, check, manifest, html });
+    await runWorldBrowserTests({ run, check });
     document.querySelector('#test-status').textContent = `${passed}/${passed} tests passed. Synthetic DOM/API checks only; live SillyTavern persistence remains a manual check.`;
 } catch (error) {
     document.querySelector('#test-status').textContent = `FAILED after ${passed} tests: ${error.message}`;

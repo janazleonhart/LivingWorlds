@@ -1,10 +1,5 @@
-#living-worlds-settings #living-worlds-version {
-    font-weight: normal;
-    opacity: 0.8;
-}
-
-#living-worlds-settings #living-worlds-status {
-    margin: 0.75em 0;
+#living-worlds-settings {
+    min-width: 0;
 }
 
 #living-worlds-settings .living-worlds-note {
@@ -16,22 +11,95 @@
     display: none !important;
 }
 
-#living-worlds-settings #living-worlds-campaign-fields {
+#living-worlds-settings fieldset {
     border: 0;
     padding: 0;
     min-width: 0;
 }
 
-#living-worlds-settings #living-worlds-campaign-fields > label {
+#living-worlds-settings fieldset > label {
     display: block;
     margin-top: 0.75em;
 }
 
-#living-worlds-settings #living-worlds-campaign-message {
+/* Full-width responsive action rows: short labels never wrap mid-word. */
+#living-worlds-settings .living-worlds-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75em 0;
+}
+
+#living-worlds-settings .living-worlds-actions .menu_button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    margin: 0;
+}
+
+#living-worlds-settings .living-worlds-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5em;
+}
+
+#living-worlds-settings .living-worlds-inline .menu_button {
+    white-space: nowrap;
+    margin: 0;
+}
+
+#living-worlds-settings .living-worlds-inline .text_pole {
+    flex: 1 1 6em;
+    min-width: 4.5em;
+    width: auto;
+}
+
+#living-worlds-settings .living-worlds-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    white-space: nowrap;
+}
+
+#living-worlds-settings .living-worlds-field .text_pole {
+    width: 4.5em;
+    min-width: 4.5em;
+    flex: 0 0 auto;
+}
+
+#living-worlds-settings .living-worlds-variable-row {
+    border-top: 1px solid rgb(128 128 128 / 0.35);
+    padding: 0.4em 0;
+    min-width: 0;
+}
+
+#living-worlds-settings .living-worlds-variable-row small {
+    opacity: 0.8;
     overflow-wrap: anywhere;
 }
 
-#living-worlds-settings button:disabled {
+#living-worlds-settings #living-worlds-world-clock-display {
+    font-weight: bold;
+    margin: 0.25em 0;
+}
+
+#living-worlds-settings #living-worlds-world-warning {
+    opacity: 0.85;
+    overflow-wrap: anywhere;
+}
+
+#living-worlds-settings #living-worlds-campaign-message,
+#living-worlds-settings #living-worlds-world-message,
+#living-worlds-settings #living-worlds-variable-hint {
+    overflow-wrap: anywhere;
+}
+
+#living-worlds-settings button:disabled,
+#living-worlds-settings fieldset:disabled input,
+#living-worlds-settings fieldset:disabled textarea,
+#living-worlds-settings fieldset:disabled select,
+#living-worlds-settings fieldset:disabled button {
     opacity: 0.5;
     cursor: not-allowed;
 }

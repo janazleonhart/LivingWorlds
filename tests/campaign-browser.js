@@ -39,7 +39,8 @@ export async function runCampaignBrowserTests({ run, check, manifest, html }) {
         check(!el('fields').hidden && el('message').textContent.includes('Unsaved'), 'Draft not shown');
         el('save').click();
         await until(() => !el('refresh').disabled);
-        check(el('message').textContent.includes('name is required') && host.writes.length === 0, 'Invalid name saved');
+        check(el('message').textContent.includes('name is required') && el('message').textContent.includes('No changes were saved'), 'Invalid name saved');
+        check(!el('message').textContent.includes('durability'), 'Validation rejection claims persistence uncertainty');
         enter('name', 'Synthetic A');
         enter('description', 'Test-only description');
         check(host.writes.length === 0, 'Keystroke was saved');

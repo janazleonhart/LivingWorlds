@@ -1,8 +1,8 @@
 import { createCampaign, editCampaign, EDITABLE_FIELDS, FIELD_LIMITS } from './campaign.js';
-import { currentChat, isCurrentChat, persistCampaign, onChatChanged, confirmCampaignDeletion, getContext } from './integration.js';
+import { currentChat, isCurrentChat, persistCampaign, deleteCampaign, confirmCampaignDeletion, getContext } from './integration.js';
 
 /** One drawer-local form. Drafts and async callbacks never follow a chat switch. */
-export function mountCampaignPanel(panel) {
+export function mountCampaignPanel(panel, hooks = {}) {
     const control = name => panel.querySelector(`#living-worlds-campaign-${name}`);
     const listeners = new AbortController();
     let view;
@@ -11,9 +11,11 @@ export function mountCampaignPanel(panel) {
     let busy = false;
     let disposed = false;
     let revision = 0;
+    let draftBase = null;
     const globallyEnabled = () => getContext().extensionSettings.livingWorlds?.enabled === true;
     const message = text => { control('message').textContent = text; };
     const enableHint = () => (globallyEnabled() ? '' : 'Enable Living Worlds to create or edit campaign configuration.');
+    const storedFingerprint = candidate => (candidate?.kind === 'configured' ? JSON.stringify(candidate.campaign) : null);
 
     for (const [key, limit] of Object.entries(FIELD_LIMITS)) control(key).maxLength = limit;
 
@@ -31,16 +33,21 @@ export function mountCampaignPanel(panel) {
         control('refresh').disabled = busy || disposed;
     }
 
+    function readStored() {
+        try {
+            return currentChat();
+        } catch {
+            return { kind: 'invalid', message: 'Campaign metadata or required chat APIs are unavailable. Stored data was not changed.', world: { kind: 'none' }, branchOf: null };
+        }
+    }
+
     function refresh(text = '') {
         if (disposed) return;
         revision++;
         draft = false;
         dirty = false;
-        try {
-            view = currentChat();
-        } catch {
-            view = { kind: 'invalid', message: 'Campaign metadata or required chat APIs are unavailable. Stored data was not changed.' };
-        }
+        view = readStored();
+        draftBase = storedFingerprint(view);
         for (const key of EDITABLE_FIELDS) {
             if (key === 'enabled') control(key).checked = view.campaign?.enabled ?? false;
             else control(key).value = view.campaign?.[key] ?? '';
@@ -50,6 +57,20 @@ export function mountCampaignPanel(panel) {
             : view.kind === 'empty' ? 'This chat has no campaign.' : view.message;
         message(text || enableHint());
         updateControls();
+    }
+
+    /** Draft-preserving re-read: unchanged stored data keeps the draft, changed data discards it. */
+    function sync(text = '') {
+        if (disposed) return;
+        const next = readStored();
+        if (storedFingerprint(next) !== draftBase) {
+            refresh(draft && dirty ? 'Stored campaign changed; unsaved form changes were discarded.' : text);
+            return;
+        }
+        view = next;
+        updateControls();
+        if (text) message(text);
+        else if (!globallyEnabled()) message(enableHint());
     }
 
     async function perform(action) {
@@ -65,18 +86,25 @@ export function mountCampaignPanel(panel) {
         updateControls();
         message(action === 'delete' ? 'Awaiting deletion confirmation…' : 'Requesting campaign save…');
         try {
-            let campaign = null;
+            let campaign;
             if (action === 'delete') {
                 const confirmed = await confirmCampaignDeletion();
                 if (!active()) return;
                 if (!confirmed) { message('Deletion cancelled.'); return; }
+                campaign = null;
             } else {
                 const fields = Object.fromEntries(EDITABLE_FIELDS.map(key => [key,
                     key === 'enabled' ? control(key).checked : control(key).value,
                 ]));
-                campaign = view.kind === 'configured' ? editCampaign(view.campaign, fields) : createCampaign(fields);
+                try {
+                    campaign = view.kind === 'configured' ? editCampaign(view.campaign, fields) : createCampaign(fields);
+                } catch (error) {
+                    // Rejected before any mutation or save attempt: plain validation feedback only.
+                    message(`${error.message} No changes were saved.`);
+                    return;
+                }
             }
-            const result = await persistCampaign(target, campaign, { active });
+            const result = await (campaign === null ? deleteCampaign(target, { active }) : persistCampaign(target, campaign, { active }));
             if (active()) {
                 refresh(result.current
                     ? 'Configuration updated in memory; host save completed without a durability acknowledgement. Reload to verify persistence and check host save errors.'
@@ -87,6 +115,8 @@ export function mountCampaignPanel(panel) {
         } finally {
             busy = false;
             if (!disposed) updateControls();
+            // The other section re-checks stored data after any attempted persistence.
+            hooks.onSettled?.();
         }
     }
 
@@ -96,6 +126,7 @@ export function mountCampaignPanel(panel) {
         if (!isCurrentChat(view.target)) { refresh('Chat changed. Review the current chat.'); return; }
         draft = true;
         dirty = true;
+        draftBase = null;
         control('status').textContent = 'New campaign — not saved.';
         message('Unsaved changes. Enter a campaign name and choose Save Campaign.');
         updateControls();
@@ -109,21 +140,17 @@ export function mountCampaignPanel(panel) {
     listen(control('save'), 'click', () => { void perform('save'); });
     listen(control('delete'), 'click', () => { void perform('delete'); });
     listen(control('refresh'), 'click', () => refresh(dirty ? 'Unsaved form changes discarded.' : 'Campaign configuration refreshed.'));
-    const unsubscribe = onChatChanged(() => refresh(dirty ? 'Chat changed; previous unsaved form changes were discarded.' : ''));
     refresh();
     return {
         refresh,
-        /** Availability/hint update only: the account preference never changes stored data or drafts. */
-        enabledChanged() {
-            if (disposed) return;
-            message(enableHint());
-            updateControls();
+        sync,
+        chatChanged() {
+            refresh(dirty ? 'Chat changed; previous unsaved form changes were discarded.' : '');
         },
         dispose() {
             disposed = true;
             revision++;
             listeners.abort();
-            unsubscribe();
         },
     };
 }

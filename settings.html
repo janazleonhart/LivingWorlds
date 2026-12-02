@@ -11,33 +11,113 @@
             </label>
             <p id="living-worlds-status" role="status" aria-live="polite">Initializing…</p>
             <small id="living-worlds-compatibility"></small>
-            <p class="living-worlds-note">Manual campaign configuration only. No generation or prompt changes.</p>
+            <p class="living-worlds-note">Manual configuration only. No generation or prompt changes.</p>
             <hr>
-            <b>Current chat campaign</b>
-            <p id="living-worlds-campaign-status" role="status"></p>
-            <button id="living-worlds-campaign-create" type="button" class="menu_button">Create Campaign</button>
-            <fieldset id="living-worlds-campaign-fields" hidden>
-                <label class="checkbox_label" for="living-worlds-campaign-enabled">
-                    <input id="living-worlds-campaign-enabled" type="checkbox">
-                    <span>Enable this campaign (applied on Save)</span>
-                </label>
-                <label for="living-worlds-campaign-name">Campaign name (required, 120 characters)</label>
-                <input id="living-worlds-campaign-name" class="text_pole" type="text" maxlength="120" required>
-                <label for="living-worlds-campaign-description">Description (optional, 4,000 characters)</label>
-                <textarea id="living-worlds-campaign-description" class="text_pole" rows="3" maxlength="4000"></textarea>
-                <label for="living-worlds-campaign-playerCharacter">Player character (optional, 1,000 characters)</label>
-                <textarea id="living-worlds-campaign-playerCharacter" class="text_pole" rows="2" maxlength="1000"></textarea>
-                <label for="living-worlds-campaign-startingLocation">Starting location (optional, 500 characters)</label>
-                <input id="living-worlds-campaign-startingLocation" class="text_pole" type="text" maxlength="500">
-                <label for="living-worlds-campaign-rules">Campaign rules (optional, 8,000 characters)</label>
-                <textarea id="living-worlds-campaign-rules" class="text_pole" rows="4" maxlength="8000"></textarea>
-            </fieldset>
-            <div class="flex-container">
-                <button id="living-worlds-campaign-save" type="button" class="menu_button" hidden>Save Campaign</button>
-                <button id="living-worlds-campaign-delete" type="button" class="menu_button" hidden>Delete Campaign</button>
-                <button id="living-worlds-campaign-refresh" type="button" class="menu_button">Refresh / Discard</button>
+            <div class="inline-drawer">
+                <div class="inline-drawer-toggle inline-drawer-header">
+                    <b>Campaign configuration</b>
+                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                </div>
+                <div class="inline-drawer-content">
+                    <p id="living-worlds-campaign-status" role="status"></p>
+                    <button id="living-worlds-campaign-create" type="button" class="menu_button">Create Campaign</button>
+                    <fieldset id="living-worlds-campaign-fields" hidden>
+                        <label class="checkbox_label" for="living-worlds-campaign-enabled">
+                            <input id="living-worlds-campaign-enabled" type="checkbox">
+                            <span>Enable this campaign (applied on Save)</span>
+                        </label>
+                        <label for="living-worlds-campaign-name">Campaign name (required, 120 characters)</label>
+                        <input id="living-worlds-campaign-name" class="text_pole" type="text" maxlength="120" required>
+                        <label for="living-worlds-campaign-description">Description (optional, 4,000 characters)</label>
+                        <textarea id="living-worlds-campaign-description" class="text_pole" rows="3" maxlength="4000"></textarea>
+                        <label for="living-worlds-campaign-playerCharacter">Player character (optional, 1,000 characters)</label>
+                        <textarea id="living-worlds-campaign-playerCharacter" class="text_pole" rows="2" maxlength="1000"></textarea>
+                        <label for="living-worlds-campaign-startingLocation">Starting location (optional, 500 characters)</label>
+                        <input id="living-worlds-campaign-startingLocation" class="text_pole" type="text" maxlength="500">
+                        <label for="living-worlds-campaign-rules">Campaign rules (optional, 8,000 characters)</label>
+                        <textarea id="living-worlds-campaign-rules" class="text_pole" rows="4" maxlength="8000"></textarea>
+                    </fieldset>
+                    <div class="living-worlds-actions">
+                        <button id="living-worlds-campaign-save" type="button" class="menu_button" hidden>Save Campaign</button>
+                        <button id="living-worlds-campaign-delete" type="button" class="menu_button" hidden>Delete Campaign</button>
+                        <button id="living-worlds-campaign-refresh" type="button" class="menu_button">Refresh / Discard</button>
+                    </div>
+                    <p id="living-worlds-campaign-message" role="status" aria-live="polite"></p>
+                </div>
             </div>
-            <p id="living-worlds-campaign-message" role="status" aria-live="polite"></p>
+            <div class="inline-drawer">
+                <div class="inline-drawer-toggle inline-drawer-header">
+                    <b>World State</b>
+                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                </div>
+                <div class="inline-drawer-content">
+                    <p id="living-worlds-world-status" role="status"></p>
+                    <p id="living-worlds-world-warning" role="alert"></p>
+                    <button id="living-worlds-world-init" type="button" class="menu_button">Initialise World State</button>
+                    <button id="living-worlds-world-discard" type="button" class="menu_button" hidden>Discard Stored World State</button>
+                    <fieldset id="living-worlds-world-fields" hidden>
+                        <b>Campaign Clock</b>
+                        <p id="living-worlds-world-clock-display" role="status"></p>
+                        <div class="living-worlds-actions">
+                            <button id="living-worlds-clock-1h" type="button" class="menu_button">+1 hour</button>
+                            <button id="living-worlds-clock-6h" type="button" class="menu_button">+6 hours</button>
+                            <button id="living-worlds-clock-1d" type="button" class="menu_button">+1 day</button>
+                        </div>
+                        <label for="living-worlds-clock-custom">Advance by minutes (positive whole number)</label>
+                        <div class="living-worlds-inline">
+                            <input id="living-worlds-clock-custom" class="text_pole" type="text" inputmode="numeric">
+                            <button id="living-worlds-clock-advance" type="button" class="menu_button">Advance</button>
+                        </div>
+                        <label>Set Time (day, hour 0–23, minute 0–59)</label>
+                        <div class="living-worlds-inline">
+                            <label class="living-worlds-field" for="living-worlds-set-day">Day <input id="living-worlds-set-day" class="text_pole" type="text" inputmode="numeric"></label>
+                            <label class="living-worlds-field" for="living-worlds-set-hour">Hour <input id="living-worlds-set-hour" class="text_pole" type="text" inputmode="numeric"></label>
+                            <label class="living-worlds-field" for="living-worlds-set-minute">Min <input id="living-worlds-set-minute" class="text_pole" type="text" inputmode="numeric"></label>
+                            <button id="living-worlds-clock-set" type="button" class="menu_button">Set Time</button>
+                        </div>
+                        <hr>
+                        <b>World Variables <small id="living-worlds-variables-count"></small></b>
+                        <div id="living-worlds-variables-list"></div>
+                        <button id="living-worlds-variable-create" type="button" class="menu_button">Create Variable</button>
+                        <fieldset id="living-worlds-variable-editor" hidden>
+                            <label for="living-worlds-variable-name">Variable name (required, 120 characters)</label>
+                            <input id="living-worlds-variable-name" class="text_pole" type="text" maxlength="120">
+                            <label for="living-worlds-variable-description">Description (optional, 4,000 characters)</label>
+                            <textarea id="living-worlds-variable-description" class="text_pole" rows="2" maxlength="4000"></textarea>
+                            <label for="living-worlds-variable-type">Type</label>
+                            <select id="living-worlds-variable-type" class="text_pole">
+                                <option value="integer">Integer</option>
+                                <option value="decimal">Decimal number</option>
+                                <option value="percentage">Percentage</option>
+                                <option value="boolean">Boolean</option>
+                                <option value="text">Text</option>
+                            </select>
+                            <label id="living-worlds-variable-value-label" for="living-worlds-variable-value">Value</label>
+                            <input id="living-worlds-variable-value" class="text_pole" type="text">
+                            <label id="living-worlds-variable-value-bool-label" class="checkbox_label" for="living-worlds-variable-value-bool" hidden>
+                                <input id="living-worlds-variable-value-bool" type="checkbox">
+                                <span>Value is true</span>
+                            </label>
+                            <label for="living-worlds-variable-unit">Unit (optional, 60 characters)</label>
+                            <input id="living-worlds-variable-unit" class="text_pole" type="text" maxlength="60">
+                            <label id="living-worlds-variable-min-label" for="living-worlds-variable-min" data-for="min">Minimum (optional)</label>
+                            <input id="living-worlds-variable-min" class="text_pole" type="text">
+                            <label id="living-worlds-variable-max-label" for="living-worlds-variable-max" data-for="max">Maximum (optional)</label>
+                            <input id="living-worlds-variable-max" class="text_pole" type="text">
+                            <small id="living-worlds-variable-hint"></small>
+                            <div class="living-worlds-actions">
+                                <button id="living-worlds-variable-apply" type="button" class="menu_button">Apply Variable</button>
+                                <button id="living-worlds-variable-cancel" type="button" class="menu_button">Cancel</button>
+                            </div>
+                        </fieldset>
+                    </fieldset>
+                    <div class="living-worlds-actions">
+                        <button id="living-worlds-world-save" type="button" class="menu_button" hidden>Save World State</button>
+                        <button id="living-worlds-world-refresh" type="button" class="menu_button">Refresh / Discard</button>
+                    </div>
+                    <p id="living-worlds-world-message" role="status" aria-live="polite"></p>
+                </div>
+            </div>
         </div>
     </div>
 </div>

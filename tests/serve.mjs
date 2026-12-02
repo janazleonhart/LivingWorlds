@@ -9,13 +9,18 @@ const files = new Map([
     ['tests/browser.js', 'text/javascript'],
     ['index.js', 'text/javascript'],
     ['src/integration.js', 'text/javascript'],
+    ['src/campaign.js', 'text/javascript'],
+    ['src/campaign-ui.js', 'text/javascript'],
+    ['tests/campaign-browser.js', 'text/javascript'],
+    ['tests/synthetic-host.js', 'text/javascript'],
+    ['tests/host-save.js', 'text/javascript'],
     ['manifest.json', 'application/json'],
     ['settings.html', 'text/html'],
     ['style.css', 'text/css'],
 ]);
 const server = createServer(async (request, response) => {
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
-    const file = pathname.startsWith(base) ? pathname.slice(base.length) : '';
+    const file = pathname === '/script.js' ? 'tests/host-save.js' : pathname.startsWith(base) ? pathname.slice(base.length) : '';
     if (request.method !== 'GET' || !files.has(file)) {
         response.writeHead(404).end();
         return;

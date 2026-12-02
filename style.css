@@ -11,3 +11,27 @@
     opacity: 0.8;
     margin-bottom: 0.5em;
 }
+
+#living-worlds-settings [hidden] {
+    display: none !important;
+}
+
+#living-worlds-settings #living-worlds-campaign-fields {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+#living-worlds-settings #living-worlds-campaign-fields > label {
+    display: block;
+    margin-top: 0.75em;
+}
+
+#living-worlds-settings #living-worlds-campaign-message {
+    overflow-wrap: anywhere;
+}
+
+#living-worlds-settings button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

@@ -10,9 +10,18 @@
 
 This milestone does not alter prompts, messages, lorebooks or generation.
 
+## Approved manual campaign configuration: v0.0.1-alpha.2
+
+- Per-chat campaign creation, editing, enable/disable and confirmed deletion in the existing drawer.
+- Schema version 1 validation: UUID identity, field limits, UTC application timestamps, unknown-field rejection, no automatic repair of malformed data.
+- Campaign persistence in chat metadata under a `livingWorlds` namespace that preserves unrelated data, saved through the host's `saveChat` for the originating chat only.
+- Chat and branch isolation, group-chat exclusion, serialized saves and stale-async guards against chat switches and external metadata edits.
+
+This milestone still does not alter prompts, messages, lorebooks or generation. Live-account verification remains outstanding.
+
 ## Proposed next milestone — requires separate approval
 
-After the owner completes the live SillyTavern smoke test, introduce a small campaign data model and explicit manual campaign setup in one chat. Define schema validation, chat/branch isolation and historical revision rules before adding AI-driven changes. Include focused persistence and invalidation tests. This is a proposal, not authorization to implement it during the foundation phase.
+After the owner completes the live SillyTavern verification of alpha.2, extend the campaign data model toward state that changes during play. Define message-linked/swipe-linked snapshot and revision rules before adding AI-driven changes. Include focused persistence and invalidation tests. This is a proposal, not authorization to implement it.
 
 ## Later review candidates
 
@@ -28,4 +37,4 @@ No dates or implementation commitments are assigned. Avoid a standalone engine, 
 
 - Project-owner approval of the proposed AGPL-3.0 public release licence.
 - Scope and acceptance criteria for the next implementation milestone.
-- Live SillyTavern verification of the foundation on the owner's test account.
+- Live SillyTavern verification of alpha.1 settings persistence and alpha.2 campaign configuration on the owner's test account.

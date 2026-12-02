@@ -1,4 +1,5 @@
 import { init, dispose } from '../index.js';
+import { runCampaignBrowserTests } from './campaign-browser.js';
 
 const manifest = await (await fetch('../manifest.json')).json();
 const html = await (await fetch('../settings.html')).text();
@@ -12,6 +13,9 @@ const makeContext = (settings = {}) => new Proxy({
     saveSettingsDebounced() { saves++; persisted = structuredClone(settings); },
     renderExtensionTemplateAsync: () => { renders++; return render(); },
     getExtensionManifest: () => structuredClone(manifest),
+    characters: [], characterId: undefined, groupId: null, chatId: undefined, chatMetadata: {},
+    eventSource: { on() {}, removeListener() {} },
+    eventTypes: { CHAT_CHANGED: 'chat_id_changed' },
 }, {
     get(target, key) {
         if (!(key in target)) throw new Error(`Unexpected host API access: ${String(key)}`);
@@ -118,6 +122,7 @@ try {
         await init();
         toggle(false);
     });
+    await runCampaignBrowserTests({ run, check, manifest, html });
     document.querySelector('#test-status').textContent = `${passed}/${passed} tests passed. Synthetic DOM/API checks only; live SillyTavern persistence remains a manual check.`;
 } catch (error) {
     document.querySelector('#test-status').textContent = `FAILED after ${passed} tests: ${error.message}`;

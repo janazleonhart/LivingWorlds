@@ -11,7 +11,33 @@
             </label>
             <p id="living-worlds-status" role="status" aria-live="polite">Initializing…</p>
             <small id="living-worlds-compatibility"></small>
-            <p class="living-worlds-note">This foundation release saves your preference only. It does not change roleplaying behaviour.</p>
+            <p class="living-worlds-note">Manual campaign configuration only. No generation or prompt changes.</p>
+            <hr>
+            <b>Current chat campaign</b>
+            <p id="living-worlds-campaign-status" role="status"></p>
+            <button id="living-worlds-campaign-create" type="button" class="menu_button">Create Campaign</button>
+            <fieldset id="living-worlds-campaign-fields" hidden>
+                <label class="checkbox_label" for="living-worlds-campaign-enabled">
+                    <input id="living-worlds-campaign-enabled" type="checkbox">
+                    <span>Enable this campaign (applied on Save)</span>
+                </label>
+                <label for="living-worlds-campaign-name">Campaign name (required, 120 characters)</label>
+                <input id="living-worlds-campaign-name" class="text_pole" type="text" maxlength="120" required>
+                <label for="living-worlds-campaign-description">Description (optional, 4,000 characters)</label>
+                <textarea id="living-worlds-campaign-description" class="text_pole" rows="3" maxlength="4000"></textarea>
+                <label for="living-worlds-campaign-playerCharacter">Player character (optional, 1,000 characters)</label>
+                <textarea id="living-worlds-campaign-playerCharacter" class="text_pole" rows="2" maxlength="1000"></textarea>
+                <label for="living-worlds-campaign-startingLocation">Starting location (optional, 500 characters)</label>
+                <input id="living-worlds-campaign-startingLocation" class="text_pole" type="text" maxlength="500">
+                <label for="living-worlds-campaign-rules">Campaign rules (optional, 8,000 characters)</label>
+                <textarea id="living-worlds-campaign-rules" class="text_pole" rows="4" maxlength="8000"></textarea>
+            </fieldset>
+            <div class="flex-container">
+                <button id="living-worlds-campaign-save" type="button" class="menu_button" hidden>Save Campaign</button>
+                <button id="living-worlds-campaign-delete" type="button" class="menu_button" hidden>Delete Campaign</button>
+                <button id="living-worlds-campaign-refresh" type="button" class="menu_button">Refresh / Discard</button>
+            </div>
+            <p id="living-worlds-campaign-message" role="status" aria-live="polite"></p>
         </div>
     </div>
 </div>

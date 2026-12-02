@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Living Worlds synthetic lifecycle tests</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        body { background: #20232a; color: #eee; font: 16px/1.5 system-ui; max-width: 850px; margin: 2rem auto; padding: 1rem; }
+        #extensions_settings { border: 1px solid #888; padding: 1rem; }
+        pre { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Living Worlds foundation test harness</h1>
+    <p>Synthetic host only. No SillyTavern server, account, chat or credentials are accessed.</p>
+    <p id="test-status" role="status">Running…</p>
+    <pre id="test-results"></pre>
+    <div id="extensions_settings"></div>
+    <script type="module" src="./browser.js"></script>
+</body>
+</html>

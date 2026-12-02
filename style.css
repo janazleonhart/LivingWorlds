@@ -1,0 +1,13 @@
+#living-worlds-settings #living-worlds-version {
+    font-weight: normal;
+    opacity: 0.8;
+}
+
+#living-worlds-settings #living-worlds-status {
+    margin: 0.75em 0;
+}
+
+#living-worlds-settings .living-worlds-note {
+    opacity: 0.8;
+    margin-bottom: 0.5em;
+}

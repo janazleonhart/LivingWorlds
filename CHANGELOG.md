@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.0.1-alpha.5 — 2026-12-02
+
+### Added
+
+- Read-only Dynamic Context injection: at SillyTavern's verified `GENERATION_STARTED` hook (which fires before slash-command processing, message removal and prompt assembly), Living Worlds resolves committed campaign state at the generation boundary and registers it through the host's `setExtensionPrompt` under one stable extension-owned key (`livingWorldsContext`), position `IN_PROMPT`, system role, world-info scanning disabled.
+- A read-only resolver deciding what may be injected: global enablement, the new Dynamic Context preference (default off), campaign validity/enablement, supported chat type, world-state validity, historical tracking status, the applicable revision at the generation boundary, lineage consistency and alternative-ownership verifiability. Ambiguous or untrustworthy world state is withheld with explicit warnings; campaign configuration and rules may still inject for alpha.3-style untracked campaigns. Disabled, invalid or foreign campaigns inject nothing.
+- Regeneration and swipe boundaries: revisions recorded at the replaced response are excluded from that generation's context; the pre-response revision applies when it survives validation.
+- A deterministic, bounded prompt builder: campaign identity (starting location explicitly labelled historical setup), owner-authored campaign rules, authoritative world state (fictional day/time, elapsed minutes, typed variables with units, descriptions and constraints) and fixed narrative instructions. Owner text is wrapped in `<<<`/`>>>` fences with control characters stripped and closing sequences neutralised; no value is ever truncated. The default limit is 6,000 characters; overflowing variables are omitted with an explicit count and whole sections are withheld with a warning.
+- A Prompt Context drawer section: the Dynamic Context preference, injection status, campaign/world availability, historical consistency, generated character count, a read-only preview built by the same resolver and formatter as injection, Refresh Preview and Copy Prompt controls, and withholding warnings.
+- Historical lineage verification for prompt use: an identical-text alternative switch at an earlier position whose slot records a different state now withholds the affected world state from the prompt (the history panel and stored snapshots are unchanged), and revisions on legacy swipes without `swipe_info` are never used as authoritative prompt context.
+
+### Verification
+
+- 95 Node tests and 54 synthetic browser lifecycle tests pass with no console errors; all alpha.1–alpha.4 tests continue to pass.
+- Host integration verified against SillyTavern 1.19.1 source: `Generate()` emits `GENERATION_STARTED` with its type before any assembly; chat-completion prompt building (`prepareOpenAIMessages`) and text-completion assembly both read extension prompts afterwards; unknown extension keys are collected as system prompts at the configured position; regenerate/swipe remove or re-select the last message only after the event.
+- Live OpenRouter behaviour was not verified and is not claimed.
+
+### Scope and limitations
+
+- Strictly read-only: no secondary AI requests, no automatic world progression, no interpretation of narrative responses as state changes, no NPC-specific knowledge filtering. Prompt instructions are narrator-level guidance, not a technical knowledge firewall.
+- Character-based size policy (the host offers no reliable token estimator through existing APIs); no token counts are reported.
+- The preview reflects the current conversation; the exact context of a specific future generation may use a different boundary (regeneration and swipes exclude the replaced response's revisions).
+- Quiet and impersonation generations receive the same inclusive boundary as normal generation; no claims are made about backends other than SillyTavern's ordinary generation pipeline (Chat Completion is the primary target).
+- Proposed AGPL-3.0 licence remains pending owner approval; no licence file is supplied.
+- No automatic commit or push.
+
 ## 0.0.1-alpha.4 — 2026-12-02
 
 ### Added

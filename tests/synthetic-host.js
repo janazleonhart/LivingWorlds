@@ -5,14 +5,18 @@ export function createHost() {
     const saved = new Map();
     const savedMessages = new Map();
     const listeners = new Map();
+    const prompts = new Map();
     const settings = { livingWorlds: { enabled: true } };
     let selected = 'A';
     let groupId = null;
-    const emit = (event, payload) => { for (const listener of listeners.get(event) ?? []) listener(payload); };
+    const emit = (event, ...payload) => { for (const listener of listeners.get(event) ?? []) listener(...payload); };
     const host = {
-        chats, threads, saved, savedMessages, settings, listeners, writes: [],
+        chats, threads, saved, savedMessages, settings, listeners, writes: [], prompts,
         confirm: async () => 1,
         finishSave: async () => {},
+        setExtensionPrompt(key, value, position, depth, scan, role) {
+            prompts.set(key, { value: String(value ?? ''), position, depth, scan: !!scan, role });
+        },
         eventSource: {
             on(event, listener) { if (!listeners.has(event)) listeners.set(event, new Set()); listeners.get(event).add(listener); },
             removeListener(event, listener) { listeners.get(event)?.delete(listener); },
@@ -34,8 +38,10 @@ export function createHost() {
                     MESSAGE_DELETED: 'message_deleted', MESSAGE_SWIPED: 'message_swiped',
                     MESSAGE_SWIPE_DELETED: 'message_swipe_deleted',
                     MESSAGE_SENT: 'message_sent', MESSAGE_RECEIVED: 'message_received',
+                    GENERATION_STARTED: 'generation_started',
                 },
                 callGenericPopup: (...args) => host.confirm(...args),
+                setExtensionPrompt: host.setExtensionPrompt,
                 POPUP_TYPE: { CONFIRM: 1 }, POPUP_RESULT: { AFFIRMATIVE: 1 },
             };
         },
@@ -51,6 +57,10 @@ export function createHost() {
             selected = id;
             groupId = group;
             emit('chat_id_changed');
+        },
+        // Mirrors core Generate(): the generation event carries the type before any assembly.
+        emitGeneration(type) {
+            emit('generation_started', type, {}, false);
         },
         reload() {
             chats.set(selected, JSON.parse(JSON.stringify(saved.get(selected))));

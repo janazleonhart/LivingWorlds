@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import {
-    buildSnapshot, evaluateHistory, fingerprintHistory, hash53, prepareStamp, readHistoryMetadata,
-    readMessageSnapshot, sameWorldState, validateHistoryPointer, validateSnapshot,
+    applicableSnapshot, buildSnapshot, evaluateHistory, fingerprintHistory, hash53, lineageConsistent,
+    prepareStamp, readHistoryMetadata, readMessageSnapshot, sameWorldState, validateHistoryPointer, validateSnapshot,
 } from '../src/history.js';
 import {
     currentChat, historyStatus, applicableHistory, persistCampaign, persistWorldState,
@@ -565,6 +565,38 @@ test('alpha.3 campaign configuration saves never touch history or message extras
 });
 
 // --- Historical identity regression tests (alpha.4 review) ---
+test('investigation: an identical-text alternative switch leaves a later revision applicable despite divergent state lineage', async () => {
+    const { host, options } = setup();
+    const campaign = campaignFixture();
+    host.sendMessage('A', 'Intro', { is_user: true });
+    host.sendMessage('A', 'Continue');
+    await persistCampaign(currentChat().target, campaign, options);
+    await persistWorldState(currentChat().target, worldAt(campaign, 60), options);
+    await establishHistoryBaseline(currentChat().target, options);
+    // Give the message an identical-text alternative and record a different state on it.
+    host.addSwipe('A', 1, 'Continue');
+    await reconcileHistoryBaseline(currentChat().target, options);
+    await persistWorldState(currentChat().target, worldAt(campaign, 90), options);
+    const lineageRevision = host.threads.get('A')[1].swipe_info[1].extra.livingWorlds;
+    assert.equal(lineageRevision.world.clock.elapsedMinutes, 90);
+    // Continue the timeline on that alternative and record a later revision.
+    host.sendMessage('A', 'Next scene');
+    await persistWorldState(currentChat().target, worldAt(campaign, 150), options);
+    const laterRevision = host.threads.get('A')[2].extra.livingWorlds;
+    assert.equal(laterRevision.previousRevisionId, lineageRevision.revisionId);
+    // Switch the earlier message to the original alternative: identical text, different recorded state.
+    host.selectSwipe('A', 1, 0);
+    const status = historyStatus();
+    // Documented finding: the narrative fingerprint is unchanged, so the later revision remains
+    // applicable even though the selected earlier alternative now records a different state.
+    assert.equal(status.kind, 'current');
+    assert.equal(status.revision.revisionId, laterRevision.revisionId);
+    // The lineage check must recognise the divergence: the selected earlier alternative is not on
+    // the later revision's recorded chain.
+    assert.equal(lineageConsistent(host.threads.get('A'), laterRevision), false);
+    host.selectSwipe('A', 1, 1);
+    assert.equal(lineageConsistent(host.threads.get('A'), laterRevision), true);
+});
 
 test('regression: a recorded alternative keeps its revision across generating and selecting others', async () => {
     const { host, options } = setup();

@@ -262,11 +262,65 @@ export function evaluateHistory(messages, view) {
     };
 }
 
-/** The full applicable snapshot for inspection and restoration, or null. */
-export function applicableSnapshot(messages, campaignId) {
+/** Finds a revision by id across active records and every swipe slot up to a message position. */
+function findRevision(messages, revisionId, limit) {
+    const list = Array.isArray(messages) ? messages : [];
+    const end = Math.min(Number.isSafeInteger(limit) ? limit : list.length - 1, list.length - 1);
+    for (let index = 0; index <= end; index++) {
+        const message = list[index];
+        const extra = isRecord(message) ? message.extra : null;
+        const active = isRecord(extra) ? extra.livingWorlds : undefined;
+        if (isRecord(active) && active.revisionId === revisionId) return { revision: active, messageId: index };
+        if (Array.isArray(message?.swipe_info)) {
+            for (let slot = 0; slot < message.swipe_info.length; slot++) {
+                const slotExtra = isRecord(message.swipe_info[slot]) ? message.swipe_info[slot].extra : null;
+                const record = isRecord(slotExtra) ? slotExtra.livingWorlds : undefined;
+                if (isRecord(record) && record.revisionId === revisionId) return { revision: record, messageId: index };
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * Verifies that the currently selected conversation still passes through the state lineage the
+ * revision was recorded on. Narrative fingerprints cannot detect an identical-text alternative
+ * switch at an earlier position whose slot carries a different recorded state; the recorded
+ * previousRevisionId chain can. Overwritten same-position ancestors (ordinary re-saves) simply end
+ * the walk, while every valid active record before the revision must still belong to the chain.
+ */
+export function lineageConsistent(messages, revision) {
+    if (!validateSnapshot(revision).valid) return false;
+    const ancestorIds = new Set();
+    const walked = new Set([revision.revisionId]);
+    let current = revision;
+    while (current.previousRevisionId !== null && current.previousRevisionId !== undefined) {
+        const ancestorId = current.previousRevisionId;
+        if (walked.has(ancestorId)) return false;
+        walked.add(ancestorId);
+        ancestorIds.add(ancestorId);
+        const found = findRevision(messages, ancestorId, current.messageId);
+        if (!found) break;
+        if (found.messageId > current.messageId) return false;
+        if (!validateSnapshot(found.revision).valid) return false;
+        current = found.revision;
+    }
+    const list = Array.isArray(messages) ? messages : [];
+    const lastChecked = Number.isSafeInteger(revision.messageId) ? revision.messageId : 0;
+    for (let index = 0; index < lastChecked && index < list.length; index++) {
+        const record = readMessageSnapshot(list[index]);
+        if (record.kind !== 'valid') continue;
+        if (!ancestorIds.has(record.snapshot.revisionId)) return false;
+    }
+    return true;
+}
+
+/** The full applicable snapshot for inspection, restoration or a bounded generation boundary. */
+export function applicableSnapshot(messages, campaignId, upTo = null) {
     if (typeof campaignId !== 'string') return null;
     const list = Array.isArray(messages) ? messages : [];
-    return scanHistory(list, campaignId, list.length - 1);
+    const last = upTo === null || !Number.isSafeInteger(upTo) ? list.length - 1 : upTo;
+    return scanHistory(list, campaignId, last);
 }
 
 /** Prepares the snapshot stamp for an accepted world-state save at the current position. */

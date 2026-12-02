@@ -2,6 +2,8 @@ import { EXTENSION_NAME, ensureSettings, getContext, setEnabled, onChatChanged, 
 import { mountCampaignPanel } from './src/campaign-ui.js';
 import { mountWorldPanel } from './src/world-ui.js';
 import { mountHistoryPanel } from './src/history-ui.js';
+import { mountPromptInjection } from './src/injection.js';
+import { mountContextPanel } from './src/context-ui.js';
 
 const PANEL_ID = 'living-worlds-settings';
 let panel = null;
@@ -11,6 +13,8 @@ let epoch = 0;
 let campaignPanel = null;
 let worldPanel = null;
 let historyPanel = null;
+let injection = null;
+let contextPanel = null;
 let unsubscribeChat = null;
 let unsubscribeHistory = null;
 
@@ -19,6 +23,10 @@ function removePanel() {
     unsubscribeChat = null;
     unsubscribeHistory?.();
     unsubscribeHistory = null;
+    contextPanel?.dispose();
+    contextPanel = null;
+    injection?.dispose();
+    injection = null;
     historyPanel?.dispose();
     historyPanel = null;
     worldPanel?.dispose();
@@ -34,8 +42,8 @@ function removePanel() {
 function displaySettings(settings) {
     panel.querySelector('#living-worlds-enabled').checked = settings.enabled;
     panel.querySelector('#living-worlds-status').textContent = settings.enabled
-        ? 'Enabled — manual campaign, world-state and history configuration only.'
-        : 'Disabled — stored campaigns, world state and history are preserved.';
+        ? 'Enabled — manual campaign, world-state, history and prompt-context configuration only.'
+        : 'Disabled — stored campaigns, world state, history and preferences are preserved.';
 }
 
 function showFailure() {
@@ -69,7 +77,7 @@ async function mount(token) {
     // SillyTavern's template renderer sanitizes the extension's static HTML.
     template.innerHTML = html;
     const nextPanel = template.content.querySelector(`#${PANEL_ID}`);
-    const required = ['enabled', 'version', 'status', 'compatibility', 'campaign-status', 'world-status', 'history-status'];
+    const required = ['enabled', 'version', 'status', 'compatibility', 'campaign-status', 'world-status', 'history-status', 'context-status'];
     if (!nextPanel || required.some(id => !nextPanel.querySelector(`#living-worlds-${id}`))) {
         throw new Error('Living Worlds settings template is incomplete.');
     }
@@ -88,6 +96,8 @@ async function mount(token) {
             campaignPanel?.sync();
             worldPanel?.sync();
             historyPanel?.refresh('Enablement changed; history status re-evaluated.');
+            injection?.refresh();
+            contextPanel?.refresh();
         } catch {
             showFailure();
             console.warn('[Living Worlds] Settings update failed. Reload to retry.');
@@ -96,17 +106,21 @@ async function mount(token) {
     container.append(panel);
     // Each section re-reads stored data after the other attempts persistence; drafts survive
     // when their own stored data is unchanged.
-    campaignPanel = mountCampaignPanel(panel, { onSettled: () => { worldPanel?.sync(); historyPanel?.evaluate(); } });
-    worldPanel = mountWorldPanel(panel, { onSettled: () => { campaignPanel?.sync(); historyPanel?.evaluate(); } });
-    historyPanel = mountHistoryPanel(panel, { onSettled: () => worldPanel?.sync() });
+    campaignPanel = mountCampaignPanel(panel, { onSettled: () => { worldPanel?.sync(); historyPanel?.evaluate(); injection?.refresh(); contextPanel?.refresh(); } });
+    worldPanel = mountWorldPanel(panel, { onSettled: () => { campaignPanel?.sync(); historyPanel?.evaluate(); injection?.refresh(); contextPanel?.refresh(); } });
+    historyPanel = mountHistoryPanel(panel, { onSettled: () => { worldPanel?.sync(); injection?.refresh(); contextPanel?.refresh(); } });
+    contextPanel = mountContextPanel(panel, { onPreferenceChanged: () => injection?.refresh() });
+    injection = mountPromptInjection({ onResolved: status => contextPanel?.setStatus(status) });
     // One shared chat subscription: each section refreshes itself and reports discarded drafts.
     unsubscribeChat = onChatChanged(() => {
         campaignPanel?.chatChanged();
         worldPanel?.chatChanged();
         historyPanel?.chatChanged();
+        injection?.chatChanged();
+        contextPanel?.chatChanged();
     });
     // Message-history events only re-evaluate history status; stored world metadata is untouched.
-    unsubscribeHistory = onHistoryEvents(() => historyPanel?.historyChanged());
+    unsubscribeHistory = onHistoryEvents(() => { historyPanel?.historyChanged(); contextPanel?.refresh(); });
     return true;
 }
 

@@ -2,11 +2,63 @@
 
 Living Worlds is a scenario-independent persistent-world roleplaying extension for SillyTavern. Its long-term purpose is reliable campaign continuity, fictional time progression, independent world events and controlled NPC knowledge while preserving the player's exclusive control over their character.
 
-## Current milestone: v0.0.1-alpha.4
+## Current milestone: v0.0.1-alpha.5
 
-This release keeps the alpha.1 settings foundation, alpha.2 campaign configuration and alpha.3 clock and world variables, and adds historical world-state snapshots anchored to SillyTavern message history. Every accepted world-state save while tracking is active records a full snapshot at the current message and selected swipe; the History section of the drawer shows whether the current state is consistent with the surviving conversation history and offers reconciliation when it is not.
+This release keeps every earlier feature and adds **read-only Dynamic Context**: with the preference enabled, Living Worlds supplies validated campaign information and historically trustworthy world state to SillyTavern's ordinary narrative generation through the host's extension-prompt mechanism. Living Worlds never generates its own AI requests, never advances the world automatically and never lets the model modify stored campaign data.
 
-There is still no AI generation, prompt injection, message modification, lorebook modification, NPC simulation, automatic time progression or knowledge filter in this release. No API key is requested or stored by Living Worlds.
+## Dynamic prompt context
+
+### Enabling and mechanism
+
+- Enable **Enable Dynamic Context (read-only prompt injection)** in the Prompt Context section. The preference defaults to off on upgrade, controls injection only, and never affects campaign management or historical tracking.
+- At each generation start, Living Worlds listens to SillyTavern's `GENERATION_STARTED` event — verified in the 1.19.1 source to fire before slash-command processing, message removal and prompt assembly — resolves committed state for that generation's boundary and registers it via the host's `setExtensionPrompt` under the single stable key `livingWorldsContext` (position `IN_PROMPT`, system role, world-info scanning disabled). Duplicate blocks are impossible: one key, replaced on every generation.
+- Supported generation: SillyTavern's ordinary pipeline with Chat Completion as the primary target (the block becomes a system prompt adjacent to the chat history). Text completion receives the same block after the story string. No claims are made about other backends.
+
+### Prompt content and format
+
+The block is built deterministically from committed state (never unsaved drafts). Owner-authored values are wrapped in `<<<`/`>>>` fences; control characters are stripped and a closing sequence inside a value is neutralised with a zero-width space, so campaign text cannot restructure the context. Internal identifiers (campaign UUIDs, revision ids, fingerprints, schema versions, timestamps) are never sent.
+
+```
+Campaign context:
+Campaign: <<<The Ashen Marches>>>
+Description: <<<A grim campaign of survival.>>>
+Player character: <<<Warden Ilex>>>
+Starting location (historical setup, not necessarily current): <<<Greyfall Landing>>>
+Campaign rules (owner-authored): <<<...>>>
+
+Narrative instructions:
+- Living Worlds maintains authoritative campaign state. The stored values above override incompatible assumptions or outdated narrative information.
+- Narrate consistently with the supplied world state. Do not invent changes to authoritative values: describing an event does not itself change Living Worlds state.
+- The player exclusively controls their player character. You control the narrative environment and non-player characters.
+- Never present missing information as an authoritative application value.
+- The supplied context is narrator-level knowledge; it is not automatically known to every non-player character.
+
+Authoritative world state (Living Worlds maintains these values)
+Fictional time: Day 2 — 06:00 (1800 minutes elapsed)
+Variables:
+- Gold (integer, coins): <<<150>>> [0 to 999] — Funds available
+```
+
+### Size policy
+
+The default limit is **6,000 characters** (the host offers no reliable token estimator through existing APIs; no token counts are reported). Sections are withheld whole rather than truncating authoritative values: if the campaign configuration alone exceeds the limit nothing is injected; otherwise world-state variables are included in order until the limit is reached and the remainder is omitted with an explicit count. The Prompt Context section reports the generated character count.
+
+### Historical resolution and withholding
+
+- World state is injected only from a validated historical revision whose lineage the currently selected conversation still follows. An alpha.3-style campaign without historical tracking injects campaign configuration and rules but never world state.
+- When the saved world state differs from the applicable revision (history changed underneath), the validated revision is used read-only and the panel says so; reconciliation is never performed automatically for prompt assembly.
+- Unresolved history, revision-lineage divergence (including identical-text alternative switches recording different states), legacy swipes without `swipe_info`, and revisions whose alternative ownership cannot be verified all withhold the world-state section with a clear warning.
+- Disabled or invalid campaigns, unsupported chat types and foreign or malformed data inject nothing. Ordinary generation is never blocked when Living Worlds context is unavailable.
+
+### Regeneration, swipes and preview
+
+- Regenerating or swiping the last response excludes the revisions recorded at that response; the pre-response revision applies when it survives validation. If no trustworthy revision exists at that boundary, world state is withheld for that generation and the reason is shown.
+- **Refresh Preview** renders what would currently be injected using the same resolver and formatter as injection; it never mutates state, creates snapshots or makes AI requests. The preview reflects the current conversation — the exact context of a specific future generation may differ at regeneration/swipe boundaries.
+- **Copy Prompt** copies the preview text when the clipboard is available and explains the limitation otherwise.
+
+### Narrator-knowledge limitations
+
+The injected instructions are narrator-level guidance inside the prompt. They are not a technical firewall: the model may still mention supplied values in NPC dialogue, and Living Worlds performs no per-NPC knowledge filtering in this release. Describing an event never changes stored state; only explicit saves do.
 
 ## Development target
 
@@ -145,8 +197,13 @@ Its `manifest.json` is directly in that directory. Do not introduce another nest
 29. Delete the last message and confirm the section falls back to the surviving revision; reconcile if it reports a difference. Delete an earlier message instead and confirm unresolved history is reported rather than repaired; use **Confirm Manual Reconciliation** to re-anchor.
 30. Regenerate or swipe the last message and confirm recorded revisions follow the selected alternative: switch between alternatives and reconcile to see each one's recorded state; confirm that regeneration itself writes nothing.
 31. Create a branch or checkpoint from an earlier message and confirm the branch reports the mismatch with the original chat's later state until reconciled, that reconciliation restores the branch-point state, and that branch edits never change the original chat. Branch from before the baseline and confirm the specific unresolved-history message.
-32. Disable Living Worlds through **Manage extensions**. Confirm its settings panel is removed. Re-enable and reload; confirm there is only one panel and that the saved preference is retained.
-33. Use a synthetic/empty test account for these checks. No AI generation is needed. The extension should not initiate any AI requests or change roleplaying assets beyond its `livingWorlds` chat metadata, message extras and the account preference.
+32. Open the Prompt Context section and confirm **Enable Dynamic Context** starts unchecked. Refresh the preview without enabling: confirm the status explains that injection is disabled and that nothing was written to chat metadata.
+33. Enable Dynamic Context and refresh the preview: confirm the preview shows the campaign block (name, description, player character, starting location labelled as historical setup, rules), the narrative instructions and the world-state section with the fictional day/time and variables, plus the character count. Copy the preview with a real clipboard and confirm the clipboard receives the text.
+34. Run a normal generation with any connection available to you and, if possible, inspect the assembled prompt (SillyTavern's prompt manager or a console token check without sending): confirm the Living Worlds block appears once, with the expected content, and that no extra AI request is made. This step is optional and can be skipped without an API connection.
+35. Regenerate or swipe the last response with tracking active: confirm the injected world state corresponds to the pre-response revision (or is withheld with a reason when none applies), and that ordinary generation is never blocked.
+36. Switch chats and confirm the registered prompt is cleared immediately and re-registered correctly on return; disable the campaign and confirm nothing is injected until it is re-enabled.
+37. Disable Living Worlds through **Manage extensions**. Confirm its settings panel is removed. Re-enable and reload; confirm there is only one panel and that the saved preference is retained.
+38. Use a synthetic/empty test account for these checks. No AI generation is needed for steps 1–33, 35–37. The extension should not initiate any AI requests of its own and must not change roleplaying assets beyond its `livingWorlds` chat metadata, message extras and the account preference.
 
 The manager's enabled state controls whether SillyTavern loads the extension. The panel's checkbox is a separate Living Worlds preference. Keeping the panel visible when that preference is off allows the user to turn it on again.
 
@@ -168,7 +225,7 @@ From this repository:
 node --test tests/*.test.js
 ```
 
-`npm test` is an equivalent convenience command; no `npm install` is required. The tests use Node's built-in runner, original code and synthetic settings only. `tests/history.test.js` covers snapshot validation, fingerprinting, baseline semantics, reconciliation, swipe and branch behaviour; `tests/world.test.js` covers the clock arithmetic, variable typing and bounds, world-state validation, persistence and isolation; `tests/campaign.test.js` covers campaign schema, metadata reading and stale-async persistence guards; `tests/foundation.test.js` covers the alpha.1 preference foundation.
+`npm test` is an equivalent convenience command; no `npm install` is required. The tests use Node's built-in runner, original code and synthetic settings only. `tests/prompt.test.js` covers prompt building, resolver withholding, size bounds and generation-time injection; `tests/history.test.js` covers snapshot validation, fingerprinting, baseline semantics, reconciliation, swipe and branch behaviour; `tests/world.test.js` covers the clock arithmetic, variable typing and bounds, world-state validation, persistence and isolation; `tests/campaign.test.js` covers campaign schema, metadata reading and stale-async persistence guards; `tests/foundation.test.js` covers the alpha.1 preference foundation.
 
 For real DOM lifecycle checks without opening a SillyTavern account:
 
@@ -176,9 +233,9 @@ For real DOM lifecycle checks without opening a SillyTavern account:
 node tests/serve.mjs
 ```
 
-Open the printed loopback URL. The page automatically runs 47 tests (9 foundation, 14 campaign, 13 world state, 11 history) and displays their results. Stop the server with Ctrl+C. This server uses an ephemeral port and an explicit file allowlist; it cannot serve `.git`, arbitrary repository files or SillyTavern runtime data. The harness uses a synthetic API adapter and a synthetic `/script.js` saver with message fixtures that mirror verified SillyTavern behaviour, so it does not verify the real server's account persistence or full SillyTavern styling/drawer handlers.
+Open the printed loopback URL. The page automatically runs 54 tests (9 foundation, 14 campaign, 13 world state, 11 history, 7 prompt context) and displays their results. Stop the server with Ctrl+C. This server uses an ephemeral port and an explicit file allowlist; it cannot serve `.git`, arbitrary repository files or SillyTavern runtime data. The harness uses a synthetic API adapter and a synthetic `/script.js` saver with message and generation fixtures that mirror verified SillyTavern behaviour, so it does not verify the real server's account persistence or full SillyTavern styling/drawer handlers.
 
-Verified during alpha.4 development: 77 Node tests and 47 synthetic browser tests pass with no console errors. The live-account manual checklist above has not been executed. See `CHANGELOG.md` for the milestone record.
+Verified during alpha.5 development: 95 Node tests and 54 synthetic browser tests pass with no console errors. The live-account manual checklist above has not been executed. See `CHANGELOG.md` for the milestone record.
 
 ## Repository and privacy
 

@@ -279,6 +279,46 @@ export async function discardWorldState(target, options = {}) {
     }, options);
 }
 
+// Verified SillyTavern 1.19.1 prompt enums (script.js extension_prompt_types / extension_prompt_roles).
+export const PROMPT_POSITION_IN_PROMPT = 0; // after the story string / character-scenario block
+export const PROMPT_ROLE_SYSTEM = 0;
+export const PROMPT_KEY = 'livingWorldsContext';
+
+/** Read-only Dynamic Context preference; absent means disabled (default off on upgrade). */
+export function getDynamicContext() {
+    const context = getContext();
+    return context.extensionSettings?.[SETTINGS_KEY]?.dynamicContext === true;
+}
+
+export function setDynamicContext(enabled) {
+    const context = getContext();
+    const settings = ensureSettings(context);
+    if (settings.dynamicContext !== enabled) {
+        settings.dynamicContext = enabled === true;
+        context.saveSettingsDebounced();
+    }
+    return settings;
+}
+
+/** Verified generation lifecycle event: fires before slash processing, message removal and prompt assembly. */
+export function onGenerationStarted(listener) {
+    const { eventSource, eventTypes } = getContext();
+    if (!eventSource?.on || !eventSource?.removeListener || !eventTypes?.GENERATION_STARTED) {
+        throw new Error('Generation lifecycle APIs are unavailable.');
+    }
+    eventSource.on(eventTypes.GENERATION_STARTED, listener);
+    return () => eventSource.removeListener(eventTypes.GENERATION_STARTED, listener);
+}
+
+/** Registers or clears (empty text) the extension-owned prompt block. Never lorebook-scanned. */
+export function applyExtensionPrompt(text) {
+    const context = getContext();
+    if (typeof context.setExtensionPrompt !== 'function') {
+        throw new Error('Extension prompt APIs are unavailable.');
+    }
+    context.setExtensionPrompt(PROMPT_KEY, String(text ?? ''), PROMPT_POSITION_IN_PROMPT, 0, false, PROMPT_ROLE_SYSTEM);
+}
+
 export function onChatChanged(listener) {
     const { eventSource, eventTypes } = getContext();
     if (!eventSource?.on || !eventSource?.removeListener || !eventTypes?.CHAT_CHANGED) {

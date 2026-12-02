@@ -89,6 +89,19 @@
     overflow-wrap: anywhere;
 }
 
+#living-worlds-settings #living-worlds-context-preview {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 16em;
+    overflow-y: auto;
+    font-size: 0.9em;
+    border: 1px solid rgb(128 128 128 / 0.4);
+    border-radius: 8px;
+    padding: 0.5em;
+    margin: 0.5em 0;
+    min-width: 0;
+}
+
 #living-worlds-settings #living-worlds-campaign-message,
 #living-worlds-settings #living-worlds-world-message,
 #living-worlds-settings #living-worlds-variable-hint {

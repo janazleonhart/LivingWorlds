@@ -140,6 +140,28 @@
                     <p id="living-worlds-history-message" role="status" aria-live="polite"></p>
                 </div>
             </div>
+            <div class="inline-drawer">
+                <div class="inline-drawer-toggle inline-drawer-header">
+                    <b>Prompt Context</b>
+                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                </div>
+                <div class="inline-drawer-content">
+                    <label class="checkbox_label" for="living-worlds-context-enabled">
+                        <input id="living-worlds-context-enabled" type="checkbox">
+                        <span>Enable Dynamic Context (read-only prompt injection)</span>
+                    </label>
+                    <p id="living-worlds-context-status" role="status"></p>
+                    <small id="living-worlds-context-availability"></small>
+                    <small id="living-worlds-context-consistency"></small>
+                    <small id="living-worlds-context-size"></small>
+                    <pre id="living-worlds-context-preview" hidden></pre>
+                    <div class="living-worlds-actions">
+                        <button id="living-worlds-context-refresh" type="button" class="menu_button">Refresh Preview</button>
+                        <button id="living-worlds-context-copy" type="button" class="menu_button">Copy Prompt</button>
+                    </div>
+                    <p id="living-worlds-context-message" role="status" aria-live="polite"></p>
+                </div>
+            </div>
         </div>
     </div>
 </div>

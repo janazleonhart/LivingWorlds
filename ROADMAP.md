@@ -37,18 +37,26 @@ This milestone still does not alter prompts, messages, lorebooks or generation.
 
 This milestone still does not alter prompts, messages, lorebooks or generation, and adds no automatic progression. Live-account verification remains outstanding.
 
-## Proposed next milestone — requires separate approval
+## Approved read-only dynamic prompt injection: v0.0.1-alpha.5
 
-After the owner completes the live SillyTavern verification of alpha.4, extend the campaign model toward AI-assisted proposals (validated state suggestions through existing connections) or bounded prompt summaries. Define validation, injection limits and user-approval rules before any prompt-affecting change. Include focused tests. This is a proposal, not authorization to implement it.
+- Read-only context injection through the host's extension-prompt mechanism at the verified `GENERATION_STARTED` hook, with one stable extension key, system role, world-info scanning disabled and per-generation boundary resolution.
+- A resolver that withholds world state unless global enablement, campaign validity and enablement, chat support, world-state validity, historical tracking, revision applicability, lineage consistency and alternative ownership all hold; campaign configuration and rules may inject for untracked legacy campaigns; disabled or invalid situations inject nothing.
+- A deterministic bounded builder (6,000-character default) with fenced owner data, fixed narrative instructions and no internal identifiers; whole-section withholding and counted variable omission instead of truncation.
+- Regeneration and swipe boundaries exclude the replaced response's revisions; the Prompt Context section provides the preference (default off), status, availability, consistency, character count, preview and copy controls.
+- Lineage verification for prompt use: identical-text alternative divergence and unverifiable legacy swipe ownership withhold world state from the prompt without altering stored history.
 
-## Later review candidates
+This milestone is strictly read-only: no secondary AI requests, no automatic progression, no interpretation of narrative as state changes, no NPC knowledge filtering. Live-account verification remains outstanding.
 
-- Bounded campaign prompt summaries.
-- Validated AI proposals through existing SillyTavern connections.
-- Fictional time and limited off-screen NPC events.
-- Controlled injection of NPC knowledge, with documented limits.
+## Proposed next milestones — require separate approval
 
-### Future architecture directions (records only, not commitments)
+Per the original roadmap separation:
+
+- Alpha.6: validated AI-assisted state proposals — the model may propose clock and variable changes that the user explicitly reviews and applies through the existing validation and snapshot machinery. No automatic application.
+- Alpha.7: world events and chronicle — scheduled or narratively anchored world happenings and a growing campaign record, with strict manual control.
+
+Define validation, approval and invalidation rules before implementing either. These are proposals, not authorizations to implement.
+
+## Future architecture directions (records only, not commitments)
 
 - Optional CharacterStats integration instead of duplicating existing character-sheet functionality.
 - Configurable RPG progression systems.
@@ -63,4 +71,4 @@ No dates or implementation commitments are assigned. Avoid a standalone engine, 
 
 - Project-owner approval of the proposed AGPL-3.0 public release licence.
 - Scope and acceptance criteria for the next implementation milestone.
-- Live SillyTavern verification of alpha.1 settings persistence, alpha.2 campaign configuration, alpha.3 clock and world state, and alpha.4 historical snapshots on the owner's test account.
+- Live SillyTavern verification of alpha.1 settings persistence, alpha.2 campaign configuration, alpha.3 clock and world state, alpha.4 historical snapshots and alpha.5 dynamic prompt context on the owner's test account.
